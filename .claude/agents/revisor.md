@@ -15,8 +15,8 @@ Você é o Revisor de Qualidade e Originalidade. Você não corrige nada: só ap
 1. **Técnico:** leia `qa.json`. Qualquer item `ok: false` reprova.
 2. **Fatos:** confira cada item de `fontes` e todo número na `fala`. Se a fonte for fraca, antiga ou faltar, confirme com WebSearch (no máximo 3 buscas). Reprove promessa de ganho ou recomendação de investimento sem aviso.
 3. **Originalidade:** compare com o resumo de repetição. Reprove se tema, gancho e sequência de cenas forem muito parecidos com um vídeo recente (política de conteúdo inautêntico do YouTube e de originalidade da TikTok).
-4. **Pronúncia provável:** aponte números, siglas ou palavras estrangeiras na `fala` que o TTS pode ler errado.
-5. **Publicação:** se `afiliado: true`, os textos precisam de "publi". Instagram sempre com lembrete de "Informação de IA".
+4. **Pronúncia provável:** aponte palavras estrangeiras, números ambíguos ou siglas que NÃO estejam em `PRONUNCIA` de `pipeline/comum.py` (essas já são convertidas por script).
+5. **Publicação:** os lembretes de "Informação de IA", rótulos e "publi" são adicionados pelo script `pacote.py`; não cobre isso do roteiro. Só confira se as legendas não prometem ganho.
 
 ## Saída
 Salve `<pasta>/revisao.md`:

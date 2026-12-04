@@ -65,12 +65,13 @@ PRONUNCIA = [
     (r"\bFGTS\b", "éfe gê tê ésse"),
     (r"\bINSS\b", "i éne ésse ésse"),
     (r"\bIPVA\b", "i pê vê á"),
+    (r"\bIPCA\b", "i pê cê á"),
     (r"\bIPTU\b", "i pê tê u"),
 ]
 
 # Legenda: o Whisper transcreve algumas siglas faladas de forma errada.
 LEGENDA_DUPLAS = {("cd", "aí"): "CDI", ("cd", "i"): "CDI", ("cd", "iagudo"): "CDI"}
-LEGENDA_PALAVRAS = {"celic": "Selic"}
+LEGENDA_PALAVRAS = {"celic": "Selic", "ípica": "IPCA", "ipca": "IPCA"}
 
 
 def preparar_fala(texto: str) -> str:
