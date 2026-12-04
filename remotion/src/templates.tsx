@@ -1,130 +1,90 @@
 import React from "react";
-import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import { interpolate, useCurrentFrame } from "remotion";
+import { Mascote } from "./mascote";
+import { Caixa, Chip, Icone, PX, Sprite, TextoDestaque, useEntrada } from "./pixel";
 import { cores, tema } from "./tema";
 
-// Cada template recebe `tela` (campos de remotion/catalogo-templates.md) e `duracao` em frames.
-type Props = { tela: any; duracao: number };
+// Cada visual recebe os campos de remotion/catalogo-templates.md e a duração da batida em frames.
+type Props = { v: any; duracao: number };
 
-const useEntrada = (atraso = 0) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  return spring({ frame: frame - atraso, fps, config: { damping: 14, mass: 0.6 } });
-};
-
-const Titulo: React.FC<{ children: React.ReactNode; tamanho?: number; cor?: string; atraso?: number }> = ({
-  children, tamanho = 84, cor = tema.texto, atraso = 0,
-}) => {
-  const p = useEntrada(atraso);
-  return (
-    <div style={{
-      fontFamily: tema.fonteTitulo, fontWeight: 800, fontSize: tamanho, color: cor, lineHeight: 1.1,
-      textAlign: "center", opacity: p, transform: `translateY(${(1 - p) * 40}px)`,
-    }}>{children}</div>
-  );
-};
-
-const Texto: React.FC<{ children: React.ReactNode; tamanho?: number; atraso?: number }> = ({ children, tamanho = 52, atraso = 0 }) => {
-  const p = useEntrada(atraso);
-  return (
-    <div style={{
-      fontFamily: tema.fonteTexto, fontWeight: 600, fontSize: tamanho, color: tema.texto, opacity: p * 0.92,
-      textAlign: "center", lineHeight: 1.3, transform: `translateY(${(1 - p) * 30}px)`,
-    }}>{children}</div>
-  );
-};
-
-const formatar = (v: number, casas: number) =>
+const corDe = (nome?: string, padrao = tema.ouro) => (nome && cores[nome]) || padrao;
+const fmt = (v: number, casas: number) =>
   v.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas });
+const casas = (v: number) => (Number.isInteger(v) ? 0 : Math.min(2, String(v).split(".")[1]?.length ?? 0));
+const corValor = (valor: string) => (String(valor).trim().startsWith("-") ? tema.vermelho : tema.verde);
 
-const casasDecimais = (v: number) => (Number.isInteger(v) ? 0 : Math.min(2, String(v).split(".")[1]?.length ?? 0));
+// Intervalo para revelar n itens dentro da batida.
+const passo = (duracao: number, n: number) => Math.max(4, Math.floor((duracao * 0.6) / Math.max(n, 1)));
 
-const GanchoTexto: React.FC<Props> = ({ tela }) => {
-  const palavras: string[] = String(tela.titulo ?? "").split(" ");
+const Rotulo: React.FC<{ children: React.ReactNode; tamanho?: number; cor?: string }> = ({ children, tamanho = 40, cor = tema.texto }) => (
+  <span style={{ fontFamily: tema.fonteTexto, fontWeight: 700, fontSize: tamanho, color: cor }}>{children}</span>
+);
+
+const Grande: React.FC<{ children: React.ReactNode; tamanho?: number; cor?: string }> = ({ children, tamanho = 180, cor = tema.ouro }) => (
+  <span style={{ fontFamily: tema.fonteTitulo, fontWeight: 700, fontSize: tamanho, color: cor, lineHeight: 1,
+    textShadow: `${PX}px ${PX}px 0 #0A0718` }}>{children}</span>
+);
+
+const Numero: React.FC<Props> = ({ v, duracao }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const alvo = Number(v.valor ?? 0);
+  const t = Math.min(1, frame / Math.min(24, duracao * 0.5));
+  const atual = alvo * (Math.round(t * 12) / 12);
+  const e = useEntrada();
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "0 22px" }}>
-      {palavras.map((p, i) => {
-        const s = spring({ frame: frame - i * 3, fps, config: { damping: 12 } });
-        const destaque = tela.destaque && p.toLowerCase().includes(String(tela.destaque).toLowerCase());
-        return (
-          <span key={i} style={{
-            fontFamily: tema.fonteTitulo, fontWeight: 800, fontSize: 104, lineHeight: 1.15,
-            color: destaque ? tema.amarelo : tema.texto, transform: `scale(${0.6 + s * 0.4})`, opacity: s,
-            display: "inline-block",
-          }}>{p}</span>
-        );
-      })}
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 36, transform: `scale(${0.6 + e * 0.4})` }}>
+      <Grande cor={corDe(v.cor)}>{v.prefixo ?? ""}{fmt(atual, casas(alvo))}{v.sufixo ?? ""}</Grande>
+      {v.rotulo && <Chip texto={v.rotulo} cor={tema.painel} corTexto={tema.texto} />}
     </div>
   );
 };
 
-const NumeroGrande: React.FC<Props> = ({ tela, duracao }) => {
-  const frame = useCurrentFrame();
-  const valor = Number(tela.valor ?? 0);
-  const atual = interpolate(frame, [0, Math.min(36, duracao * 0.6)], [0, valor], {
-    extrapolateRight: "clamp", easing: (t) => 1 - Math.pow(1 - t, 3),
-  });
-  const cor = cores[tela.cor] ?? tema.amarelo;
+const Card: React.FC<Props> = ({ v, duracao }) => {
+  const linhas: any[] = v.linhas ?? [];
+  const e = useEntrada();
   return (
-    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 30 }}>
-      <Titulo tamanho={190} cor={cor}>
-        {tela.prefixo ?? ""}{formatar(atual, casasDecimais(valor))}{tela.sufixo ?? ""}
-      </Titulo>
-      <Texto tamanho={56} atraso={8}>{tela.rotulo}</Texto>
+    <div style={{ width: 760, transform: `translateY(${(1 - e) * 80}px)`, opacity: e }}>
+      <Caixa>
+        {v.etiqueta && <Chip texto={v.etiqueta} cor={tema.ciano} style={{ marginBottom: 28 }} />}
+        {linhas.map((l, i) => <LinhaCard key={i} l={l} atraso={6 + i * passo(duracao, linhas.length)} />)}
+      </Caixa>
     </div>
   );
 };
 
-const Comparacao: React.FC<Props> = ({ tela }) => {
-  const frame = useCurrentFrame();
-  const lado = (l: any, chave: "a" | "b", atraso: number) => {
-    const vence = tela.vencedor === chave;
-    const p = useEntrada(atraso);
-    const brilho = vence ? interpolate(frame, [30, 45], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) : 0;
-    return (
-      <div style={{
-        flex: 1, background: tema.fundo2, borderRadius: 36, padding: "56px 24px", textAlign: "center",
-        border: `6px solid ${vence ? `rgba(34,197,94,${brilho})` : "rgba(248,250,252,0.12)"}`,
-        opacity: p, transform: `translateY(${(1 - p) * 60}px) scale(${1 + brilho * 0.04})`,
-      }}>
-        <div style={{ fontFamily: tema.fonteTexto, fontSize: 50, color: tema.texto, opacity: 0.85 }}>{l?.titulo}</div>
-        <div style={{ fontFamily: tema.fonteTitulo, fontWeight: 800, fontSize: 92, marginTop: 24,
-          color: vence ? tema.verde : tema.texto }}>{l?.valor}</div>
-      </div>
-    );
-  };
+const LinhaCard: React.FC<{ l: any; atraso: number }> = ({ l, atraso }) => {
+  const e = useEntrada(atraso);
   return (
-    <div style={{ display: "flex", gap: 32, width: "100%", alignItems: "center" }}>
-      {lado(tela.a, "a", 0)}
-      <div style={{ fontFamily: tema.fonteTitulo, fontWeight: 800, fontSize: 60, color: tema.amarelo }}>×</div>
-      {lado(tela.b, "b", 8)}
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", padding: "18px 0",
+      borderBottom: `4px dashed ${tema.borda}`, opacity: e, transform: `translateX(${(1 - e) * -40}px)` }}>
+      <Rotulo tamanho={42}>{l.rotulo}</Rotulo>
+      <Grande tamanho={64} cor={corDe(l.cor, tema.texto)}>{l.valor}</Grande>
     </div>
   );
 };
 
-const GraficoBarras: React.FC<Props> = ({ tela }) => {
+const Barras: React.FC<Props> = ({ v, duracao }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const itens: { rotulo: string; valor: number }[] = (tela.itens ?? []).slice(0, 5);
+  const itens: any[] = (v.itens ?? []).slice(0, 4);
   const max = Math.max(...itens.map((i) => Number(i.valor)), 1);
+  const BLOCOS = 16;
   return (
-    <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 40 }}>
-      <Titulo tamanho={68}>{tela.titulo}</Titulo>
+    <div style={{ width: 820, display: "flex", flexDirection: "column", gap: 44 }}>
       {itens.map((it, i) => {
-        const p = spring({ frame: frame - 6 - i * 6, fps, config: { damping: 16 } });
-        const v = Number(it.valor);
+        const inicio = 4 + i * passo(duracao, itens.length);
+        const p = interpolate(frame, [inicio, inicio + 14], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+        const cheios = Math.round((Number(it.valor) / max) * BLOCOS * p);
+        const cor = corDe(it.cor, [tema.ouro, tema.ciano, tema.rosa, tema.verde][i % 4]);
         return (
-          <div key={i}>
-            <div style={{ fontFamily: tema.fonteTexto, fontSize: 44, color: tema.texto, marginBottom: 10, opacity: p }}>
-              {it.rotulo}
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-              <div style={{ height: 64, borderRadius: 16, width: `${(v / max) * 72 * p}%`,
-                background: i === 0 ? tema.verde : tema.amarelo }} />
-              <div style={{ fontFamily: tema.fonteTitulo, fontWeight: 800, fontSize: 52, color: tema.texto, opacity: p }}>
-                {formatar(v * p, casasDecimais(v))}{tela.unidade ?? ""}
+          <div key={i} style={{ opacity: p > 0 ? 1 : 0 }}>
+            <Rotulo tamanho={38}>{it.rotulo}</Rotulo>
+            <div style={{ display: "flex", alignItems: "center", gap: 20, marginTop: 10 }}>
+              <div style={{ display: "flex", gap: 6 }}>
+                {Array.from({ length: BLOCOS }).map((_, b) => (
+                  <div key={b} style={{ width: 30, height: 56, background: b < cheios ? cor : tema.painel }} />
+                ))}
               </div>
+              <Grande tamanho={54} cor={tema.texto}>{fmt(Number(it.valor) * p, casas(Number(it.valor)))}{v.unidade ?? ""}</Grande>
             </div>
           </div>
         );
@@ -133,129 +93,282 @@ const GraficoBarras: React.FC<Props> = ({ tela }) => {
   );
 };
 
-const GraficoLinha: React.FC<Props> = ({ tela, duracao }) => {
+const Comparacao: React.FC<Props> = ({ v }) => {
   const frame = useCurrentFrame();
-  const pontos: { x: string | number; y: number }[] = tela.pontos ?? [];
-  const L = 800, A = 520;
-  const ys = pontos.map((p) => Number(p.y));
-  const min = Math.min(...ys), max = Math.max(...ys);
-  const coords = pontos.map((p, i) => [
-    (i / Math.max(pontos.length - 1, 1)) * L,
-    A - ((Number(p.y) - min) / (max - min || 1)) * (A - 40) - 20,
-  ]);
-  const d = coords.map(([x, y], i) => `${i ? "L" : "M"}${x},${y}`).join(" ");
-  const progresso = interpolate(frame, [6, Math.min(50, duracao * 0.7)], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const subiu = ys[ys.length - 1] >= ys[0];
-  const ultimo = coords[coords.length - 1] ?? [0, 0];
+  const venc = frame > 18 ? v.vencedor : null;
+  const lado = (l: any, k: "a" | "b", atraso: number) => <LadoComparacao l={l} vence={venc === k} atraso={atraso} />;
   return (
-    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 36 }}>
-      <Titulo tamanho={68}>{tela.titulo}</Titulo>
-      <svg width={L + 40} height={A + 80} viewBox={`-20 -20 ${L + 40} ${A + 80}`}>
-        <path d={d} fill="none" stroke={subiu ? tema.verde : tema.vermelho} strokeWidth={12}
-          strokeLinecap="round" strokeLinejoin="round" pathLength={1}
-          strokeDasharray={1} strokeDashoffset={1 - progresso} />
-        {progresso > 0.98 && (
-          <text x={ultimo[0]} y={ultimo[1] - 30} textAnchor="end" fill={tema.texto}
-            style={{ fontFamily: tema.fonteTitulo, fontWeight: 800, fontSize: 52 }}>
-            {formatar(ys[ys.length - 1], casasDecimais(ys[ys.length - 1]))}{tela.unidade ?? ""}
-          </text>
-        )}
-        {pontos.map((p, i) => (
-          <text key={i} x={coords[i][0]} y={A + 50} textAnchor="middle" fill={tema.texto} opacity={0.7}
-            style={{ fontFamily: tema.fonteTexto, fontSize: 34 }}>{p.x}</text>
-        ))}
-      </svg>
+    <div style={{ display: "flex", alignItems: "center", gap: 28 }}>
+      {lado(v.a, "a", 0)}
+      <Grande tamanho={70} cor={tema.rosa}>VS</Grande>
+      {lado(v.b, "b", 6)}
     </div>
   );
 };
 
-const ListaPassos: React.FC<Props> = ({ tela, duracao }) => {
-  const passos: string[] = (tela.passos ?? []).slice(0, 4);
-  const intervalo = Math.max(8, Math.floor((duracao * 0.8) / Math.max(passos.length, 1)));
+const LadoComparacao: React.FC<{ l: any; vence: boolean; atraso: number }> = ({ l, vence, atraso }) => {
+  const e = useEntrada(atraso);
   return (
-    <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 36 }}>
-      <Titulo tamanho={72}>{tela.titulo}</Titulo>
-      {passos.map((p, i) => <Passo key={i} n={i + 1} texto={p} atraso={6 + i * intervalo} />)}
+    <div style={{ opacity: e, transform: `translateY(${(1 - e) * 60}px) scale(${vence ? 1.06 : 1})` }}>
+      <Caixa borda={vence ? tema.verde : tema.borda} style={{ width: 330, textAlign: "center", padding: "40px 20px" }}>
+        <Rotulo tamanho={38}>{l?.titulo}</Rotulo>
+        <div style={{ marginTop: 20 }}><Grande tamanho={76} cor={vence ? tema.verde : tema.texto}>{l?.valor}</Grande></div>
+        {vence && <Chip texto="vence" cor={tema.verde} style={{ marginTop: 20 }} />}
+      </Caixa>
     </div>
   );
 };
 
-const Passo: React.FC<{ n: number; texto: string; atraso: number }> = ({ n, texto, atraso }) => {
-  const p = useEntrada(atraso);
+const AppBanco: React.FC<Props> = ({ v, duracao }) => {
+  const itens: any[] = (v.itens ?? []).slice(0, 4);
+  const e = useEntrada();
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 28, opacity: p, transform: `translateX(${(1 - p) * -80}px)` }}>
-      <div style={{ width: 92, height: 92, borderRadius: 46, background: tema.amarelo, color: tema.fundo, flexShrink: 0,
-        display: "flex", alignItems: "center", justifyContent: "center",
-        fontFamily: tema.fonteTitulo, fontWeight: 800, fontSize: 52 }}>{n}</div>
-      <div style={{ fontFamily: tema.fonteTexto, fontWeight: 600, fontSize: 50, color: tema.texto, lineHeight: 1.25 }}>{texto}</div>
-    </div>
-  );
-};
-
-// Ícones em traço simples (viewBox 24x24)
-const ICONES: Record<string, string> = {
-  moeda: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 4v10m3-8.5c-.7-.9-1.8-1.5-3-1.5-1.7 0-3 1-3 2.3S10.3 11.5 12 12s3 1.2 3 2.5-1.3 2.5-3 2.5c-1.2 0-2.3-.6-3-1.5",
-  cofre: "M4 5h16v14H4zM4 15h16M12 9a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 4v2M7 19v2m10-2v2",
-  grafico: "M3 3v18h18M7 15l4-4 3 3 6-7",
-  alerta: "M12 3 2 20h20L12 3zm0 6v5m0 3v.5",
-  cartao: "M3 6h18v12H3zM3 10h18M7 15h4",
-  casa: "M3 11 12 4l9 7M5 10v10h14V10M10 20v-6h4v6",
-  relogio: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 4v5l3 3",
-  calendario: "M4 6h16v14H4zM4 10h16M8 3v5m8-5v5",
-};
-
-const IconeFrase: React.FC<Props> = ({ tela }) => {
-  const frame = useCurrentFrame();
-  const p = useEntrada();
-  const desenho = interpolate(frame, [0, 24], [0, 1], { extrapolateRight: "clamp" });
-  return (
-    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 56 }}>
-      <svg width={300} height={300} viewBox="0 0 24 24" style={{ transform: `scale(${0.7 + p * 0.3})` }}>
-        <path d={ICONES[tela.icone] ?? ICONES.moeda} fill="none" stroke={tema.amarelo} strokeWidth={1.4}
-          strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray={1} strokeDashoffset={1 - desenho} />
-      </svg>
-      <Titulo tamanho={80} atraso={6}>{tela.frase}</Titulo>
-    </div>
-  );
-};
-
-const Alerta: React.FC<Props> = ({ tela }) => {
-  const frame = useCurrentFrame();
-  const pulso = 1 + Math.sin(frame / 5) * 0.04;
-  return (
-    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 40, width: "100%",
-      border: `6px solid ${tema.vermelho}`, borderRadius: 40, padding: "60px 40px", background: "rgba(239,68,68,0.08)" }}>
-      <div style={{ fontSize: 120, transform: `scale(${pulso})`, color: tema.vermelho, fontFamily: tema.fonteTitulo, fontWeight: 800 }}>!</div>
-      <Titulo tamanho={76} cor={tema.vermelho}>{tela.titulo}</Titulo>
-      <Texto atraso={8}>{tela.texto}</Texto>
-    </div>
-  );
-};
-
-const CTA: React.FC<Props> = ({ tela }) => {
-  const frame = useCurrentFrame();
-  const rotulos: Record<string, string> = { seguir: "SIGA", salvar: "SALVE", link_bio: "LINK NA BIO" };
-  const p = useEntrada(10);
-  return (
-    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 60 }}>
-      <Titulo tamanho={80}>{tela.texto}</Titulo>
-      <div style={{ background: tema.amarelo, color: tema.fundo, borderRadius: 60, padding: "28px 70px",
-        fontFamily: tema.fonteTitulo, fontWeight: 800, fontSize: 64, opacity: p,
-        transform: `scale(${p * (1 + Math.sin(frame / 6) * 0.03)})` }}>
-        {rotulos[tela.acao] ?? "SIGA"}
+    <div style={{ width: 560, background: "#0A0718", padding: 18, transform: `translateY(${(1 - e) * 120}px)`, opacity: e,
+      boxShadow: `0 0 0 ${PX}px ${tema.borda}, ${PX * 2}px ${PX * 2}px 0 ${PX}px #05030D` }}>
+      <div style={{ background: tema.fundo2, padding: 32, minHeight: 560 }}>
+        <Rotulo tamanho={30} cor={tema.apagado}>{v.titulo ?? "MEU BANCO"}</Rotulo>
+        <div style={{ marginTop: 8 }}><Rotulo tamanho={28} cor={tema.apagado}>saldo</Rotulo></div>
+        <Grande tamanho={80} cor={tema.texto}>{v.saldo}</Grande>
+        <div style={{ marginTop: 30, display: "flex", flexDirection: "column", gap: 18 }}>
+          {itens.map((it, i) => <ItemExtrato key={i} it={it} atraso={8 + i * passo(duracao, itens.length)} />)}
+        </div>
       </div>
     </div>
   );
 };
 
-export const TEMPLATES: Record<string, React.FC<Props>> = {
-  gancho_texto: GanchoTexto,
-  numero_grande: NumeroGrande,
+const ItemExtrato: React.FC<{ it: any; atraso: number }> = ({ it, atraso }) => {
+  const e = useEntrada(atraso);
+  return (
+    <div style={{ display: "flex", justifyContent: "space-between", background: tema.painel, padding: "18px 22px",
+      opacity: e, transform: `translateX(${(1 - e) * 60}px)` }}>
+      <Rotulo tamanho={32}>{it.descricao}</Rotulo>
+      <Rotulo tamanho={32} cor={corValor(it.valor)}>{it.valor}</Rotulo>
+    </div>
+  );
+};
+
+const Chat: React.FC<Props> = ({ v, duracao }) => {
+  const frame = useCurrentFrame();
+  const msgs: any[] = (v.mensagens ?? []).slice(0, 4);
+  const intervalo = passo(duracao, msgs.length);
+  return (
+    <div style={{ width: 780, display: "flex", flexDirection: "column", gap: 26 }}>
+      {msgs.map((m, i) => {
+        const inicio = 2 + i * intervalo;
+        if (frame < inicio) return null;
+        const eu = m.de === "voce";
+        const letras = Math.floor((frame - inicio) * 2.5);
+        return (
+          <div key={i} style={{ alignSelf: eu ? "flex-end" : "flex-start", maxWidth: 620 }}>
+            {m.nome && <Rotulo tamanho={26} cor={tema.apagado}>{m.nome}</Rotulo>}
+            <div style={{ background: eu ? tema.ciano : tema.painel, color: eu ? tema.fundo : tema.texto, padding: "22px 28px",
+              fontFamily: tema.fonteTexto, fontWeight: 700, fontSize: 38, lineHeight: 1.3, boxShadow: `${PX}px ${PX}px 0 #0A0718` }}>
+              {String(m.texto).slice(0, letras)}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
+const Lista: React.FC<Props> = ({ v, duracao }) => {
+  const itens: string[] = (v.itens ?? []).slice(0, 4);
+  return (
+    <div style={{ width: 800, display: "flex", flexDirection: "column", gap: 30 }}>
+      {itens.map((t, i) => <ItemLista key={i} n={i + 1} texto={t} marca={v.marca ?? "numero"} atraso={2 + i * passo(duracao, itens.length)} />)}
+    </div>
+  );
+};
+
+const ItemLista: React.FC<{ n: number; texto: string; marca: string; atraso: number }> = ({ n, texto, marca, atraso }) => {
+  const e = useEntrada(atraso);
+  const [simbolo, cor] = marca === "check" ? ["✓", tema.verde] : marca === "x" ? ["✗", tema.vermelho] : [String(n), tema.ouro];
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 28, opacity: e, transform: `translateX(${(1 - e) * -60}px)` }}>
+      <div style={{ width: 84, height: 84, flexShrink: 0, background: cor, display: "flex", alignItems: "center", justifyContent: "center",
+        boxShadow: `${PX / 2}px ${PX / 2}px 0 #0A0718` }}>
+        <Grande tamanho={52} cor={tema.fundo}>{simbolo}</Grande>
+      </div>
+      <Rotulo tamanho={44}>{texto}</Rotulo>
+    </div>
+  );
+};
+
+const Icones: React.FC<Props> = ({ v, duracao }) => {
+  const lista: string[] = (v.icones ?? ["moeda"]).slice(0, 6);
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 48, maxWidth: 820 }}>
+      {lista.map((nome, i) => <IconeAnimado key={i} nome={nome} destaque={v.destaque === i} atraso={i * passo(duracao, lista.length)} grande={lista.length === 1} />)}
+    </div>
+  );
+};
+
+const IconeAnimado: React.FC<{ nome: string; destaque: boolean; atraso: number; grande: boolean }> = ({ nome, destaque, atraso, grande }) => {
+  const frame = useCurrentFrame();
+  const e = useEntrada(atraso);
+  const pulo = destaque ? (Math.floor(frame / 8) % 2) * PX : 0;
+  return (
+    <div style={{ opacity: e, transform: `scale(${e}) translateY(${-pulo}px)`, padding: 16,
+      outline: destaque ? `${PX}px solid ${tema.ouro}` : "none" }}>
+      <Icone nome={nome} px={grande ? 26 : 16} />
+    </div>
+  );
+};
+
+const Linha: React.FC<Props> = ({ v, duracao }) => {
+  const frame = useCurrentFrame();
+  const pontos: any[] = v.pontos ?? [];
+  const ys = pontos.map((p) => Number(p.y));
+  const min = Math.min(...ys), max = Math.max(...ys);
+  const COLS = 40, LINS = 24;
+  const progresso = interpolate(frame, [2, Math.min(36, duracao * 0.7)], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const subiu = ys[ys.length - 1] >= ys[0];
+  const cor = corDe(v.cor, subiu ? tema.verde : tema.vermelho);
+  const celulas: React.ReactNode[] = [];
+  const limite = Math.floor(progresso * COLS);
+  for (let c = 0; c <= limite; c++) {
+    const pos = (c / COLS) * (pontos.length - 1);
+    const i = Math.min(Math.floor(pos), pontos.length - 2);
+    const y = ys[i] + (ys[i + 1] - ys[i]) * (pos - i);
+    const lin = LINS - 1 - Math.round(((y - min) / (max - min || 1)) * (LINS - 1));
+    celulas.push(<rect key={c} x={c} y={lin} width={1} height={1} fill={cor} />);
+    for (let l = lin + 1; l < LINS; l++) celulas.push(<rect key={`${c}-${l}`} x={c} y={l} width={1} height={1} fill={cor} opacity={0.15} />);
+  }
+  return (
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 20 }}>
+      <svg width={COLS * 20} height={LINS * 20} viewBox={`0 0 ${COLS + 1} ${LINS}`} shapeRendering="crispEdges">{celulas}</svg>
+      <div style={{ width: COLS * 20, display: "flex", justifyContent: "space-between" }}>
+        {pontos.map((p, i) => <Rotulo key={i} tamanho={30} cor={tema.apagado}>{p.x}</Rotulo>)}
+      </div>
+      {progresso >= 1 && <Grande tamanho={72} cor={cor}>{fmt(ys[ys.length - 1], casas(ys[ys.length - 1]))}{v.unidade ?? ""}</Grande>}
+    </div>
+  );
+};
+
+const Medidor: React.FC<Props> = ({ v }) => {
+  const frame = useCurrentFrame();
+  const alvo = Math.max(0, Math.min(100, Number(v.valor ?? 50)));
+  const atual = interpolate(frame, [4, 26], [0, alvo], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const faixas: string[] = v.faixas ?? ["baixo", "médio", "alto"];
+  const coresFaixa = [tema.verde, tema.ouro, tema.vermelho];
+  return (
+    <div style={{ width: 820, display: "flex", flexDirection: "column", gap: 24 }}>
+      {v.rotulo && <Rotulo tamanho={42}>{v.rotulo}</Rotulo>}
+      <div style={{ position: "relative", display: "flex", gap: 6, height: 70 }}>
+        {faixas.map((_, i) => <div key={i} style={{ flex: 1, background: coresFaixa[i % 3] }} />)}
+        <div style={{ position: "absolute", left: `calc(${atual}% - 16px)`, top: -40 }}>
+          <Sprite linhas={["kkkk", "kwwk", ".kk."]} paleta={{ k: "#0A0718", w: tema.texto }} px={8} />
+        </div>
+      </div>
+      <div style={{ display: "flex", justifyContent: "space-between" }}>
+        {faixas.map((f, i) => <Rotulo key={i} tamanho={32} cor={coresFaixa[i % 3]}>{f}</Rotulo>)}
+      </div>
+    </div>
+  );
+};
+
+const Calculadora: React.FC<Props> = ({ v }) => {
+  const frame = useCurrentFrame();
+  const conta = String(v.conta ?? "");
+  const letras = Math.floor(frame * 1.8);
+  const mostraResultado = letras > conta.length + 4;
+  const e = useEntrada();
+  return (
+    <div style={{ opacity: e, transform: `scale(${0.8 + e * 0.2})` }}>
+      <Caixa style={{ width: 720 }}>
+        <div style={{ background: "#0B1F14", padding: "26px 30px", textAlign: "right", boxShadow: `inset ${PX}px ${PX}px 0 #05100A` }}>
+          <Rotulo tamanho={40} cor={tema.verde}>{conta.slice(0, letras)}{frame % 16 < 8 && !mostraResultado ? "█" : ""}</Rotulo>
+          <div style={{ minHeight: 110, marginTop: 10 }}>
+            {mostraResultado && <Grande tamanho={96} cor={tema.verde}>= {v.resultado}</Grande>}
+          </div>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 14, marginTop: 24 }}>
+          {"789÷456×123−0,=+".split("").map((t, i) => (
+            <div key={i} style={{ background: tema.fundo2, padding: "16px 0", textAlign: "center" }}><Rotulo tamanho={36} cor={tema.apagado}>{t}</Rotulo></div>
+          ))}
+        </div>
+      </Caixa>
+    </div>
+  );
+};
+
+const Alerta: React.FC<Props> = ({ v }) => {
+  const frame = useCurrentFrame();
+  const pisca = Math.floor(frame / 6) % 2 === 0;
+  const e = useEntrada();
+  return (
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 36, transform: `scale(${e})` }}>
+      <div style={{ opacity: pisca ? 1 : 0.6 }}><Icone nome="alerta" px={22} /></div>
+      {v.texto && (
+        <Caixa borda={tema.vermelho} style={{ maxWidth: 780, textAlign: "center" }}>
+          <Rotulo tamanho={46}>{v.texto}</Rotulo>
+        </Caixa>
+      )}
+    </div>
+  );
+};
+
+const MascoteFala: React.FC<Props> = ({ v }) => {
+  const frame = useCurrentFrame();
+  const letras = Math.floor(frame * 2.2);
+  return (
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 40 }}>
+      {v.fala && (
+        <Caixa cor={tema.texto} borda={tema.texto} style={{ maxWidth: 760 }}>
+          <Rotulo tamanho={46} cor={tema.fundo}>{String(v.fala).slice(0, letras)}</Rotulo>
+        </Caixa>
+      )}
+      <Mascote pose={v.pose ?? "feliz"} px={18} />
+    </div>
+  );
+};
+
+const CTA: React.FC<Props> = ({ v }) => {
+  const frame = useCurrentFrame();
+  const textos: Record<string, string> = { seguir: "SEGUE AÍ", salvar: "SALVA ESSE", link_bio: "LINK NA BIO", comentar: `COMENTA "${v.palavra ?? "EU"}"` };
+  const e = useEntrada(4);
+  const pulso = Math.floor(frame / 10) % 2;
+  return (
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 50 }}>
+      {v.texto && <Rotulo tamanho={46}>{v.texto}</Rotulo>}
+      <div style={{ transform: `scale(${e * (1 + pulso * 0.04)})` }}>
+        <Caixa cor={tema.ouro} borda="#0A0718" style={{ padding: "30px 60px" }}>
+          <Grande tamanho={72} cor={tema.fundo}>{textos[v.acao] ?? textos.seguir}</Grande>
+        </Caixa>
+      </div>
+    </div>
+  );
+};
+
+export const VISUAIS: Record<string, React.FC<Props>> = {
+  numero: Numero,
+  card: Card,
+  barras: Barras,
   comparacao: Comparacao,
-  grafico_barras: GraficoBarras,
-  grafico_linha: GraficoLinha,
-  lista_passos: ListaPassos,
-  icone_frase: IconeFrase,
+  app_banco: AppBanco,
+  chat: Chat,
+  lista: Lista,
+  icones: Icones,
+  linha: Linha,
+  medidor: Medidor,
+  calculadora: Calculadora,
   alerta: Alerta,
+  mascote: MascoteFala,
   cta: CTA,
+};
+
+export const Cabecalho: React.FC<{ etiqueta?: string; titulo?: string }> = ({ etiqueta, titulo }) => {
+  const e = useEntrada();
+  return (
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 22, opacity: e,
+      transform: `translateY(${(1 - e) * -30}px)` }}>
+      {etiqueta && <Chip texto={etiqueta} />}
+      {titulo && (
+        <TextoDestaque texto={titulo} cor={tema.texto} corDestaque={tema.ouro}
+          style={{ fontFamily: tema.fonteTitulo, fontWeight: 700, fontSize: 82, lineHeight: 1.05, textShadow: `${PX / 2}px ${PX / 2}px 0 #0A0718` }} />
+      )}
+    </div>
+  );
 };

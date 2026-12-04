@@ -1,17 +1,28 @@
-# Catálogo de templates de cena
+# Catálogo de visuais (estilo pixel art)
 
-O Roteirista só usa os templates abaixo, preenchendo `tela` com os campos indicados. A duração de cada cena vem da narração (script), não do roteiro.
+O vídeo é uma sequência de **batidas**: 1 frase curta de fala = 1 batida (~2–3 s). Cada batida pode ter:
+- `etiqueta` (opcional): chip rosa acima do título, 1–3 palavras ("pegadinha do banco").
+- `titulo` (opcional): até 7 palavras; trechos entre `*asteriscos*` ficam em dourado.
+- `visual`: um dos tipos abaixo, com os campos indicados.
+- `mascote`: pose do Cofrinho no canto (`neutro`, `feliz`, `surpreso`, `triste`). Some sozinho no visual `mascote`.
 
-| Template | Uso | Campos de `tela` |
+Batidas seguidas com **o mesmo** `titulo`/`etiqueta` ou **o mesmo** `visual` (idêntico) mantêm o elemento na tela sem reanimar: use isso para segurar um gráfico por 2–3 frases e trocar só o título, ou vice-versa.
+
+| `tipo` | Uso | Campos |
 |---|---|---|
-| `gancho_texto` | Abertura com frase de impacto | `titulo` (até 8 palavras), `destaque` (palavra a colorir) |
-| `numero_grande` | Um número que conta até o valor | `valor` (número), `prefixo`, `sufixo`, `rotulo`, `cor` (`verde`/`vermelho`/`amarelo`) |
-| `comparacao` | A vs B lado a lado | `a` {`titulo`, `valor`}, `b` {`titulo`, `valor`}, `vencedor` (`a`/`b`/`nenhum`) |
-| `grafico_barras` | Até 5 barras | `titulo`, `itens` [{`rotulo`, `valor`}], `unidade` |
-| `grafico_linha` | Evolução no tempo | `titulo`, `pontos` [{`x`, `y`}], `unidade` |
-| `lista_passos` | 2 a 4 passos revelados um a um | `titulo`, `passos` [texto curto] |
-| `icone_frase` | Ícone + frase curta | `icone` (`moeda`, `cofre`, `grafico`, `alerta`, `cartao`, `casa`, `relogio`, `calendario`), `frase` |
-| `alerta` | Erro comum / cuidado | `titulo`, `texto` |
-| `cta` | Fechamento | `texto`, `acao` (`seguir`/`salvar`/`link_bio`) |
+| `numero` | Um número que conta até o valor | `valor` (número), `prefixo`, `sufixo`, `rotulo`, `cor` (`verde`/`vermelho`/`ouro`/`ciano`/`rosa`) |
+| `card` | Painel com 1–4 linhas rótulo/valor | `etiqueta`, `linhas` [{`rotulo`, `valor`, `cor`}] |
+| `barras` | 2–4 barras em blocos | `itens` [{`rotulo`, `valor` (número), `cor`}], `unidade` |
+| `comparacao` | A vs B | `a` {`titulo`, `valor`}, `b` {`titulo`, `valor`}, `vencedor` (`a`/`b`/`nenhum`) |
+| `app_banco` | Tela de app de banco com extrato | `titulo`, `saldo`, `itens` [{`descricao`, `valor` ("+R$ 617" / "-R$ 50")}] (até 4) |
+| `chat` | Conversa digitada | `mensagens` [{`de` (`voce`/`outro`), `nome`, `texto`}] (até 4) |
+| `lista` | 2–4 itens revelados | `itens` [texto curto], `marca` (`numero`/`check`/`x`) |
+| `icones` | 1–6 ícones pixel | `icones` [`moeda`, `cofre`, `cartao`, `casa`, `grafico`, `alerta`, `relogio`, `calendario`, `documento`, `foguete`, `lupa`, `cadeado`], `destaque` (índice) |
+| `linha` | Evolução no tempo | `pontos` [{`x`, `y`}], `unidade`, `cor` |
+| `medidor` | Nível baixo/médio/alto | `rotulo`, `valor` (0–100), `faixas` (3 textos) |
+| `calculadora` | Conta sendo digitada | `conta` ("10.000 × 6,17%"), `resultado` ("R$ 617") |
+| `alerta` | Cuidado / erro comum | `texto` |
+| `mascote` | Cofrinho grande com balão | `fala` (curta), `pose` |
+| `cta` | Fechamento | `acao` (`seguir`/`salvar`/`link_bio`/`comentar`), `texto`, `palavra` (para `comentar`) |
 
-Templates serão implementados em Remotion na etapa 6. Novos templates entram aqui antes de serem usados.
+Novos visuais entram aqui antes de serem usados.

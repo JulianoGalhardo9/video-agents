@@ -14,10 +14,10 @@ import numpy as np
 import soundfile as sf
 
 from comum import (DURACAO_ALVO, FPS, MODELO_WHISPER, RAIZ, REMOTION, VOZ, corrigir_legendas, historico, ler_json,
-                   musicas_disponiveis, preparar_fala, salvar_json, templates_validos)
+                   musicas_disponiveis, preparar_fala, salvar_json, visuais_validos)
 
 TAXA = 24000
-PAUSA_ENTRE_CENAS = 0.25  # s
+PAUSA_ENTRE_BATIDAS = 0.12  # s
 CAUDA_FINAL = 0.8  # s
 
 
@@ -28,15 +28,15 @@ def rodar(cmd: list[str], **kw) -> str:
     return r.stdout + r.stderr
 
 
-def narrar(cenas: list[dict], pasta) -> list[tuple[float, float]]:
+def narrar(batidas: list[dict], pasta) -> list[tuple[float, float]]:
     from kokoro import KPipeline
 
     tts = KPipeline(lang_code="p", repo_id="hexgrad/Kokoro-82M")
     partes, tempos, cursor = [], [], 0.0
-    silencio = np.zeros(int(PAUSA_ENTRE_CENAS * TAXA), dtype=np.float32)
-    for cena in cenas:
-        audio = np.concatenate([a for _, _, a in tts(preparar_fala(cena["fala"]), voice=VOZ, speed=1.0)])
-        dur = len(audio) / TAXA + PAUSA_ENTRE_CENAS
+    silencio = np.zeros(int(PAUSA_ENTRE_BATIDAS * TAXA), dtype=np.float32)
+    for batida in batidas:
+        audio = np.concatenate([a for _, _, a in tts(preparar_fala(batida["fala"]), voice=VOZ, speed=1.0)])
+        dur = len(audio) / TAXA + PAUSA_ENTRE_BATIDAS
         tempos.append((cursor, dur))
         partes += [audio, silencio]
         cursor += dur
@@ -102,7 +102,7 @@ def checar(pasta, palavras, musica) -> list[dict]:
         {"item": "loudness_lufs", "valor": audio["lufs"], "ok": -16 <= audio["lufs"] <= -12, "nota": "alvo -14"},
         {"item": "true_peak_db", "valor": audio["true_peak"], "ok": audio["true_peak"] <= -1.0},
         {"item": "legendas_palavras", "valor": len(palavras), "ok": len(palavras) > 20},
-        {"item": "legenda_area_segura", "valor": "y 1120–1450, margens 90/160 px", "ok": True, "nota": "fixo no template"},
+        {"item": "legenda_area_segura", "valor": "y 1400–1520, margens 80/150 px", "ok": True, "nota": "fixo no template"},
         {"item": "musica", "valor": musica["arquivo"] if musica else None, "ok": True,
          "nota": None if musica else "sem música: adicione faixas em assets/musica + licencas.csv"},
         {"item": "marca_dagua", "valor": "nenhuma (render próprio)", "ok": True},
@@ -113,28 +113,28 @@ def main() -> None:
     pasta = (RAIZ / sys.argv[1]).resolve()
     conta = pasta.parent.parent.name
     roteiro = ler_json(pasta / "roteiro.json")
-    cenas = roteiro["cenas"]
-    invalidos = {c["template"] for c in cenas} - templates_validos()
+    batidas = roteiro["batidas"]
+    invalidos = {b["visual"]["tipo"] for b in batidas if b.get("visual")} - visuais_validos()
     if invalidos:
-        raise SystemExit(f"Templates fora do catálogo: {invalidos}")
+        raise SystemExit(f"Visuais fora do catálogo: {invalidos}")
 
     t0 = time.perf_counter()
-    tempos = narrar(cenas, pasta)
+    tempos = narrar(batidas, pasta)
     musica = escolher_musica(conta)
     mixar(pasta, musica)
     palavras = transcrever(pasta)
     salvar_json(pasta / "legendas.json", palavras)
 
     total = sum(d for _, d in tempos) + CAUDA_FINAL
-    props_cenas = []
-    for i, (cena, (ini, dur)) in enumerate(zip(cenas, tempos)):
-        extra = CAUDA_FINAL if i == len(cenas) - 1 else 0
-        props_cenas.append({"template": cena["template"], "tela": cena.get("tela", {}),
-                            "inicio": round(ini * FPS), "duracao": max(1, round((dur + extra) * FPS))})
+    props_batidas = []
+    for i, (batida, (ini, dur)) in enumerate(zip(batidas, tempos)):
+        extra = CAUDA_FINAL if i == len(batidas) - 1 else 0
+        props_batidas.append({**{k: batida[k] for k in ("etiqueta", "titulo", "visual", "mascote") if batida.get(k)},
+                              "inicio": round(ini * FPS), "duracao": max(1, round((dur + extra) * FPS))})
     audio_publico = REMOTION / "public" / "audio" / f"{pasta.name}.wav"
     audio_publico.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy(pasta / "mix.wav", audio_publico)
-    props = {"cenas": props_cenas, "legendas": palavras, "audio": f"audio/{pasta.name}.wav",
+    props = {"batidas": props_batidas, "legendas": palavras, "audio": f"audio/{pasta.name}.wav",
              "duracao_frames": round(total * FPS)}
     salvar_json(pasta / "props.json", props)
 
@@ -148,7 +148,7 @@ def main() -> None:
     salvar_json(pasta / "qa.json", qa)
     salvar_json(pasta / "producao.json", {
         "musica": musica["arquivo"] if musica else None,
-        "templates": [c["template"] for c in cenas],
+        "templates": [b["visual"]["tipo"] for b in batidas if b.get("visual")],
         "duracao_s": next(q["valor"] for q in qa if q["item"] == "duracao_s"),
         "tempo_producao_s": round(time.perf_counter() - t0),
     })

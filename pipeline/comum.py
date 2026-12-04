@@ -43,7 +43,7 @@ def historico(conta: str, ultimos: int | None = None) -> list[dict]:
     return linhas[-ultimos:] if ultimos else linhas
 
 
-def templates_validos() -> set[str]:
+def visuais_validos() -> set[str]:
     catalogo = (REMOTION / "catalogo-templates.md").read_text(encoding="utf-8")
     return set(re.findall(r"^\| `([a-z_]+)` \|", catalogo, flags=re.M))
 

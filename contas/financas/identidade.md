@@ -10,23 +10,24 @@ Nome/@ da conta: **a definir pelo usuário**.
 ## Voz
 - Kokoro `pm_santa`, velocidade 1.0 (ajustar só após teste de retenção).
 
-## Visual (motion graphics)
-- Fundo: azul-marinho `#0B1426`, com variação sutil `#111D35`.
-- Destaque positivo (ganho): verde `#22C55E`. Alerta (perda): vermelho `#EF4444`. Ênfase: amarelo `#FACC15`. Texto: `#F8FAFC`.
-- Fontes (Google Fonts, licença OFL): títulos e números **Montserrat ExtraBold**; textos **Inter SemiBold**.
-- Animações: entradas rápidas (8–12 frames), números que "contam" até o valor, gráficos que se desenham. Nada parado por mais de 2 s.
-- Ícones: traço simples, mesma espessura, cor do texto ou de destaque.
+## Visual (pixel art retrô)
+- Inspirado no estilo das referências (pixel art, cards, telas de app), sem copiar personagens ou arte de terceiros.
+- Fundo roxo-noite `#120E24` → `#1C1638`, estrelas em pixel e grade no chão. Painéis `#251D47` com borda `#3A2F6B` e sombra dura.
+- Cores: ouro `#FFC83D` (destaque/dinheiro), verde `#3DDC84` (ganho), vermelho `#FF5A5F` (perda), ciano `#4CC9F0`, rosa `#FF6FB5` (etiquetas). Texto `#F4F1FF`.
+- Fontes (Google Fonts, OFL): títulos e números **Pixelify Sans Bold**; etiquetas **Silkscreen Bold**; textos e legendas **Space Mono Bold**.
+- Mascote: **Cofrinho**, porquinho em pixel art (poses neutro, feliz, surpreso, triste), canto inferior esquerdo.
+- Ritmo: visual novo a cada 1–2 frases (~2–3 s); animações em "degraus" (retrô).
 
 ## Legendas
-- Palavra a palavra (estilo karaokê), Montserrat ExtraBold, 64–72 px, branco com contorno escuro; palavra falada em amarelo.
-- Posição dentro da área segura (estimativa, a validar nos apps): faixa vertical entre y=1050 e y=1450 px, margem lateral de 90 px à esquerda e 160 px à direita (botões das plataformas).
+- Até 3 palavras, Space Mono Bold 50 px; a palavra falada ganha fundo ouro.
+- Faixa y=1400–1520 px, margens 80 px (esq.) e 150 px (dir.).
 
 ## Música
 - Instrumental leve (lo-fi, corporate, ambient) da Pixabay, sempre registrada em `assets/musica/licencas.csv`.
 - Volume ~18–22 dB abaixo da voz. Não repetir a mesma faixa em 2 vídeos seguidos.
 
-## Estrutura padrão (variar a ordem e os templates)
-Gancho (0–3 s) → contexto/problema → 2 a 4 pontos → virada ou dado surpreendente → CTA (seguir, salvar ou link na bio).
+## Estrutura padrão (variar)
+Gancho (0–3 s) → problema → por que importa → 2–3 viradas com números → conclusão → CTA. 25 a 35 batidas.
 
 ## Proibido
 - Promessa de ganho, "fique rico", "garantido".
