@@ -1,0 +1,39 @@
+# Sistema / editores
+.DS_Store
+.vscode/
+.idea/
+
+# Segredos (nunca versionar)
+.env
+.env.*
+*.pem
+*.key
+credentials*
+secrets*
+.claude/settings.local.json
+
+# Ambientes e dependências
+tts/.venv/
+node_modules/
+__pycache__/
+*.pyc
+
+# Modelos e mídia pesada
+*.onnx
+*.pt
+*.pth
+*.safetensors
+*.bin
+tts/amostras/
+assets/musica/*.mp3
+assets/musica/*.wav
+remotion/out/
+remotion/public/audio/
+
+# Dados privados do negócio (repo é público)
+contas/*/videos/
+contas/*/historico.jsonl
+contas/*/afiliados*
+experimentos/metricas.csv
+experimentos/analise-*.md
+experimentos/experimentos.csv
