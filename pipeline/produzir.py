@@ -1,6 +1,8 @@
 """Gera narração, legendas, render e checagem técnica a partir do roteiro.json.
 
-Uso: python pipeline/produzir.py <pasta do vídeo> [--reusar-narracao]
+Uso: python pipeline/produzir.py <pasta do vídeo> [--reusar-narracao] [--ate-narracao]
+  --ate-narracao: para depois de narração + legendas + props.json (modo sob medida: o Diretor de Arte escreve cenas.tsx).
+  --reusar-narracao: pula o TTS e usa narracao_bruta.wav + tempos_brutos.json.
 Gera na pasta: narracao.wav, mix.wav, legendas.json, props.json, final.mp4, producao.json, qa.json
 """
 import json
@@ -14,7 +16,7 @@ import time
 import numpy as np
 import soundfile as sf
 
-from comum import (VELOCIDADE_FALA, DURACAO_ALVO, FPS, MODELO_WHISPER, MOTOR_TTS, PALAVRAS_MAX, RAIZ, alinhar_legendas, REMOTION, VOZ, corrigir_legendas, historico, ler_json,
+from comum import (VELOCIDADE_FALA, VOZ_REFERENCIA, DURACAO_ALVO, FPS, MODELO_WHISPER, MOTOR_TTS, PALAVRAS_MAX, RAIZ, alinhar_legendas, REMOTION, VOZ, corrigir_legendas, historico, ler_json,
                    musicas_disponiveis, preparar_fala, salvar_json, visuais_validos)
 
 TAXA = 24000
@@ -47,7 +49,7 @@ def falas_chatterbox(falas: list[str], pasta) -> list[np.ndarray]:
     tmp.mkdir(exist_ok=True)
     (tmp / "falas.json").write_text(json.dumps(falas, ensure_ascii=False), encoding="utf-8")
     proc = subprocess.Popen([str(RAIZ / "tts/.venv-chatterbox/bin/python"), str(RAIZ / "tts/narrar_chatterbox.py"),
-                             str(tmp / "falas.json"), str(tmp)], stdout=subprocess.PIPE, stderr=open(tmp / "erro.log", "w"), text=True,
+                             str(tmp / "falas.json"), str(tmp), *([str(VOZ_REFERENCIA)] if VOZ_REFERENCIA.exists() else [])], stdout=subprocess.PIPE, stderr=open(tmp / "erro.log", "w"), text=True,
                             env={**os.environ, "PYTORCH_ENABLE_MPS_FALLBACK": "1"})
     for linha in proc.stdout:
         print(f"narração {linha.strip()}", file=sys.stderr, flush=True)
@@ -189,14 +191,19 @@ def main() -> None:
     props_batidas = []
     for i, (batida, (ini, dur)) in enumerate(zip(batidas, tempos)):
         extra = CAUDA_FINAL if i == len(batidas) - 1 else 0
-        props_batidas.append({**{k: batida[k] for k in ("etiqueta", "titulo", "visual", "mascote") if batida.get(k)},
+        props_batidas.append({**{k: batida[k] for k in ("fala", "cena", "etiqueta", "titulo", "visual", "mascote") if batida.get(k)},
                               "inicio": round(ini * FPS), "duracao": max(1, round((dur + extra) * FPS))})
     audio_publico = REMOTION / "public" / "audio" / f"{pasta.name}.wav"
     audio_publico.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy(pasta / "mix.wav", audio_publico)
     props = {"batidas": props_batidas, "legendas": palavras, "audio": f"audio/{pasta.name}.wav",
-             "duracao_frames": round(total * FPS)}
+             "duracao_frames": round(total * FPS), "modo": roteiro.get("modo", "templates")}
     salvar_json(pasta / "props.json", props)
+    if "--ate-narracao" in sys.argv:
+        print(json.dumps({"props": str((pasta / "props.json").relative_to(RAIZ)), "duracao_s": round(total, 1)}))
+        return
+    if props["modo"] == "sob_medida":
+        shutil.copy(pasta / "cenas.tsx", REMOTION / "src/sobmedida/Atual.tsx")
 
     try:
         rodar(["npx", "remotion", "render", "src/index.ts", "Video", str(pasta / "render.mp4"),

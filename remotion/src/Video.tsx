@@ -5,6 +5,7 @@ import { Mascote } from "./mascote";
 import { PX } from "./pixel";
 import { LAYOUT, tema } from "./tema";
 import { Cabecalho, VISUAIS } from "./templates";
+import CenasSobMedida from "./sobmedida/Atual";
 
 export type Batida = {
   inicio: number; duracao: number;
@@ -13,7 +14,12 @@ export type Batida = {
   mascote?: string;
 };
 export type Palavra = { texto: string; inicio_ms: number; fim_ms: number };
-export type VideoProps = { batidas: Batida[]; legendas: Palavra[]; audio: string; duracao_frames: number };
+export type VideoProps = {
+  batidas: Batida[]; legendas: Palavra[]; audio: string; duracao_frames: number;
+  modo?: "templates" | "sob_medida";
+};
+// O que o Diretor de Arte recebe: falas com início/duração em frames e as palavras com tempo.
+export type CenasProps = { batidas: (Batida & { fala?: string })[]; legendas: Palavra[] };
 
 // Junta batidas seguidas com o mesmo conteúdo, para o elemento não "reentrar" a cada frase.
 const agrupar = <T,>(batidas: Batida[], chave: (b: Batida) => string, valor: (b: Batida) => T) => {
@@ -89,7 +95,16 @@ const Legendas: React.FC<{ palavras: Palavra[] }> = ({ palavras }) => {
   );
 };
 
-export const Video: React.FC<VideoProps> = ({ batidas, legendas, audio }) => {
+export const Video: React.FC<VideoProps> = ({ batidas, legendas, audio, modo }) => {
+  if (modo === "sob_medida") {
+    return (
+      <AbsoluteFill style={{ backgroundColor: tema.fundo }}>
+        <CenasSobMedida batidas={batidas} legendas={legendas} />
+        <Legendas palavras={legendas} />
+        {audio ? <Audio src={staticFile(audio)} /> : null}
+      </AbsoluteFill>
+    );
+  }
   const cabecalhos = agrupar(batidas, (b) => `${b.etiqueta ?? ""}|${b.titulo ?? ""}`, (b) => b);
   const visuais = agrupar(batidas, (b) => JSON.stringify(b.visual ?? null), (b) => b.visual);
   const poses = agrupar(batidas, (b) => (b.visual?.tipo === "mascote" ? "oculto" : b.mascote ?? "neutro"), (b) => b);

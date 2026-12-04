@@ -11,7 +11,7 @@ arquivos=$(git diff --cached --name-only --diff-filter=ACM)
 [ -z "$arquivos" ] && { echo "Nada no stage."; exit 0; }
 
 # 1. Arquivos proibidos
-echo "$arquivos" | grep -E '(^|/)\.env|\.pem$|\.key$|credentials|secrets|settings\.local\.json|\.venv/|node_modules/' \
+echo "$arquivos" | grep -E '(^|/)\.env|\.pem$|\.key$|credentials|secrets|settings\.local\.json|\.venv/|node_modules/|\.(wav|mp3|m4a|mp4|mov)$' \
   && alerta "arquivo sensível ou de ambiente no stage"
 
 # 2. Arquivos grandes (> 5 MB)

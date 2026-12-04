@@ -37,3 +37,6 @@ contas/*/afiliados*
 experimentos/metricas.csv
 experimentos/analise-*.md
 experimentos/experimentos.csv
+
+# Voz do usuário (dado pessoal)
+tts/referencia_voz*

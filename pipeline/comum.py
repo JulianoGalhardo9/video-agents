@@ -12,10 +12,11 @@ MODELO_WHISPER = RAIZ / "tts" / "modelos" / "ggml-small.bin"
 MUSICAS = RAIZ / "assets" / "musica"
 EXPERIMENTOS = RAIZ / "experimentos" / "experimentos.csv"
 FPS = 30
-MOTOR_TTS = "chatterbox"  # "chatterbox" (voz padrão, PT) ou "kokoro"
+MOTOR_TTS = "chatterbox"  # "chatterbox" (clona VOZ_REFERENCIA) ou "kokoro"
 VOZ = "pm_santa"  # usada só com Kokoro
-DURACAO_ALVO = (61, 90)  # segundos (TikTok Creator Rewards exige > 1 min)
-VELOCIDADE_FALA = 1.15  # Chatterbox fala devagar (~150 palavras faladas/min); acelera sem mudar o tom
+DURACAO_ALVO = (45, 90)  # s; usuário quer 45–60 s. Abaixo de 61 s o vídeo NÃO entra no TikTok Creator Rewards
+VOZ_REFERENCIA = RAIZ / "tts" / "referencia_voz.wav"  # gravação do usuário (não vai para o GitHub)
+VELOCIDADE_FALA = 1.3  # voz clonada acelerada 30% (escolha do usuário em 04/12/2026), sem mudar o tom
 PALAVRAS_MAX = 220  # palavras FALADAS (números por extenso) → ~85 s com a aceleração
 
 

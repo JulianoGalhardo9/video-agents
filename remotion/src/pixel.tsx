@@ -22,12 +22,12 @@ export const Sprite: React.FC<{ linhas: string[]; paleta: Record<string, string>
   );
 };
 
-// Entrada "em degraus" (sensação retrô): a mola é quantizada em 6 passos.
-export const useEntrada = (atraso = 0, passos = 6) => {
+// Entrada com mola suave. `passos` > 0 quantiza (efeito retrô "em degraus"; deixou a imagem travada no MVP).
+export const useEntrada = (atraso = 0, passos = 0) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const s = spring({ frame: frame - atraso, fps, config: { damping: 13, mass: 0.5 } });
-  return Math.min(1, Math.round(s * passos) / passos);
+  return passos > 0 ? Math.min(1, Math.round(s * passos) / passos) : s;
 };
 
 // Caixa com borda em degrau (cantos pixelados) e sombra dura.
