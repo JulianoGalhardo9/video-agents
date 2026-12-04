@@ -15,7 +15,8 @@ FPS = 30
 MOTOR_TTS = "chatterbox"  # "chatterbox" (voz padrão, PT) ou "kokoro"
 VOZ = "pm_santa"  # usada só com Kokoro
 DURACAO_ALVO = (61, 90)  # segundos (TikTok Creator Rewards exige > 1 min)
-PALAVRAS_MAX = 190  # Chatterbox fala ~137 palavras/min → ~83 s
+VELOCIDADE_FALA = 1.15  # Chatterbox fala devagar (~150 palavras faladas/min); acelera sem mudar o tom
+PALAVRAS_MAX = 220  # palavras FALADAS (números por extenso) → ~85 s com a aceleração
 
 
 def pasta_conta(conta: str) -> Path:

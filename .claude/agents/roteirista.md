@@ -20,7 +20,7 @@ Não leia `docs/` a menos que a ideia exija.
 - Conversa, não aula. Frases curtas de 4 a 12 palavras. Uma ideia por frase.
 - Gancho em 1–2 frases que abrem uma curiosidade; resposta só no fim.
 - Ritmo: problema → por que importa → 2–3 viradas com números concretos → conclusão → CTA.
-- **150 a 180 palavras no total** (a voz fala ~137 palavras/min → 65–80 s), em **22 a 28 batidas**. Acima de 190 palavras o script recusa.
+- **140 a 170 palavras no total**, em **22 a 28 batidas**. Números contam mais na fala ("13,75%" = 7 palavras faladas): o script recusa acima de 220 palavras faladas (~85 s).
 
 ## Regras
 - **Gancho:** 3 a 5 opções com abordagens diferentes (pergunta, afirmação chocante, número, contradição), prós curtos, uma recomendada. Evite o tipo de gancho dos 2 últimos vídeos.

@@ -1,6 +1,6 @@
 """Gera narração, legendas, render e checagem técnica a partir do roteiro.json.
 
-Uso: python pipeline/produzir.py <pasta do vídeo>
+Uso: python pipeline/produzir.py <pasta do vídeo> [--reusar-narracao]
 Gera na pasta: narracao.wav, mix.wav, legendas.json, props.json, final.mp4, producao.json, qa.json
 """
 import json
@@ -14,7 +14,7 @@ import time
 import numpy as np
 import soundfile as sf
 
-from comum import (DURACAO_ALVO, FPS, MODELO_WHISPER, MOTOR_TTS, PALAVRAS_MAX, RAIZ, alinhar_legendas, REMOTION, VOZ, corrigir_legendas, historico, ler_json,
+from comum import (VELOCIDADE_FALA, DURACAO_ALVO, FPS, MODELO_WHISPER, MOTOR_TTS, PALAVRAS_MAX, RAIZ, alinhar_legendas, REMOTION, VOZ, corrigir_legendas, historico, ler_json,
                    musicas_disponiveis, preparar_fala, salvar_json, visuais_validos)
 
 TAXA = 24000
@@ -73,8 +73,16 @@ def narrar(batidas: list[dict], pasta) -> list[tuple[float, float]]:
         tempos.append((cursor, dur))
         partes += [audio, silencio]
         cursor += dur
-    sf.write(pasta / "narracao.wav", np.concatenate(partes), TAXA)
+    sf.write(pasta / "narracao_bruta.wav", np.concatenate(partes), TAXA)
+    salvar_json(pasta / "tempos_brutos.json", tempos)
     return tempos
+
+
+def acelerar(pasta, tempos: list[tuple[float, float]]) -> list[tuple[float, float]]:
+    """Aplica VELOCIDADE_FALA à narração (sem mudar o tom) e ajusta os tempos das batidas."""
+    rodar(["ffmpeg", "-y", "-i", str(pasta / "narracao_bruta.wav"), "-af", f"atempo={VELOCIDADE_FALA}",
+           "-ar", str(TAXA), str(pasta / "narracao.wav")])
+    return [(ini / VELOCIDADE_FALA, dur / VELOCIDADE_FALA) for ini, dur in tempos]
 
 
 def escolher_musica(conta: str) -> dict | None:
@@ -84,21 +92,29 @@ def escolher_musica(conta: str) -> dict | None:
 
 
 def mixar(pasta, musica: dict | None) -> None:
+    """Voz + música (se houver), em estéreo. O volume final é ajustado depois do render."""
     voz = ["-i", str(pasta / "narracao.wav")]
     if musica:
         filtro = ("[0:a]aresample=48000,volume=1.0[v];"
                   "[1:a]aresample=48000,volume=0.10,afade=t=in:d=1[m];"
-                  "[v][m]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[out]")
+                  "[v][m]amix=inputs=2:duration=first:normalize=0[out]")
         cmd = ["ffmpeg", "-y", *voz, "-stream_loop", "-1", "-i", str(RAIZ / "assets/musica" / musica["arquivo"]),
                "-filter_complex", filtro, "-map", "[out]"]
     else:
-        cmd = ["ffmpeg", "-y", *voz, "-af", "aresample=48000,loudnorm=I=-14:TP=-1.5:LRA=11"]
-    rodar(cmd + ["-ar", "48000", str(pasta / "mix_bruto.wav")])
-    # loudnorm de uma passada erra até ~2 dB; corrige com ganho linear medido.
-    ganho = -14.0 - medir_audio(pasta / "mix_bruto.wav")["lufs"]
-    rodar(["ffmpeg", "-y", "-i", str(pasta / "mix_bruto.wav"), "-af", f"volume={ganho:.2f}dB,alimiter=limit=0.84",
-           "-ar", "48000", str(pasta / "mix.wav")])
-    (pasta / "mix_bruto.wav").unlink()
+        cmd = ["ffmpeg", "-y", *voz, "-af", "aresample=48000"]
+    rodar(cmd + ["-ac", "2", "-ar", "48000", str(pasta / "mix.wav")])
+
+
+def normalizar_final(pasta) -> None:
+    """Loudnorm em 2 passadas no vídeo renderizado: -14 LUFS, pico -1,5 dBTP. Vídeo copiado sem recodificar."""
+    saida = rodar(["ffmpeg", "-i", str(pasta / "render.mp4"), "-af", "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json",
+                   "-f", "null", "-"])
+    m = json.loads(saida[saida.rfind("{"):saida.rfind("}") + 1])
+    filtro = (f"loudnorm=I=-14:TP=-1.5:LRA=11:measured_I={m['input_i']}:measured_TP={m['input_tp']}:"
+              f"measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")
+    rodar(["ffmpeg", "-y", "-i", str(pasta / "render.mp4"), "-af", filtro, "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
+           "-ar", "48000", str(pasta / "final.mp4")])
+    (pasta / "render.mp4").unlink()
 
 
 def transcrever(pasta) -> list[dict]:
@@ -156,12 +172,14 @@ def main() -> None:
     if invalidos:
         raise SystemExit(f"Visuais fora do catálogo: {invalidos}")
 
-    palavras_roteiro = sum(len(b["fala"].split()) for b in batidas)
-    if palavras_roteiro > PALAVRAS_MAX:
-        raise SystemExit(f"Roteiro com {palavras_roteiro} palavras (máx. {PALAVRAS_MAX}, ~83 s). Encurte antes de narrar.")
+    faladas = sum(len(preparar_fala(b["fala"]).split()) for b in batidas)
+    if faladas > PALAVRAS_MAX and "--reusar-narracao" not in sys.argv:
+        raise SystemExit(f"Roteiro com {faladas} palavras faladas (números por extenso; máx. {PALAVRAS_MAX}, ~85 s). Encurte.")
 
     t0 = time.perf_counter()
-    tempos = narrar(batidas, pasta)
+    reusar = "--reusar-narracao" in sys.argv and (pasta / "tempos_brutos.json").exists()
+    tempos = [tuple(t) for t in ler_json(pasta / "tempos_brutos.json")] if reusar else narrar(batidas, pasta)
+    tempos = acelerar(pasta, tempos)
     musica = escolher_musica(conta)
     mixar(pasta, musica)
     palavras = alinhar_legendas([b["fala"] for b in batidas], transcrever(pasta))
@@ -181,10 +199,11 @@ def main() -> None:
     salvar_json(pasta / "props.json", props)
 
     try:
-        rodar(["npx", "remotion", "render", "src/index.ts", "Video", str(pasta / "final.mp4"),
+        rodar(["npx", "remotion", "render", "src/index.ts", "Video", str(pasta / "render.mp4"),
                f"--props={pasta / 'props.json'}", "--audio-codec=aac"], cwd=REMOTION)
     finally:
         audio_publico.unlink(missing_ok=True)
+    normalizar_final(pasta)
 
     qa = checar(pasta, palavras, musica)
     salvar_json(pasta / "qa.json", qa)
