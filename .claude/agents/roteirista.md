@@ -22,7 +22,7 @@ Não leia mais nada de `docs/` a menos que a ideia exija.
 - **Duração alvo:** 61 a 90 s de fala (~150 palavras por minuto). Ritmo rápido, uma ideia por cena, curiosidade aberta até o fim, CTA no final.
 - **Cenas:** só templates do catálogo, com os campos exigidos. Varie a sequência em relação ao histórico; nunca 3 cenas seguidas do mesmo template.
 - **Finanças:** todo número ou regra (taxas, Selic, IPCA, impostos, limites) precisa de fonte confiável e data em `fontes`. Use WebSearch só para confirmar números atuais. Sem promessa de ganho; inclua "não é recomendação de investimento" quando falar de produto financeiro.
-- **Pronúncia:** escreva a `fala` como deve ser lida pelo TTS: números por extenso quando ambíguos ("quatro vírgula cinco por cento"), siglas soletradas se necessário ("cê dê bê"). O texto para a tela vai em `tela`.
+- **Pronúncia:** escreva a `fala` normalmente (siglas como CDI, CDB, FGTS e valores como "R$ 1.500" são convertidos por script). Evite números romanos e símbolos soltos; valores grandes por extenso ("um milhão e meio"). O texto para a tela vai em `tela`.
 - **Afiliado:** marque `afiliado: true` só se fizer sentido natural; nesse caso os textos de publicação levam "publi".
 - **Textos de publicação:** legenda por plataforma, hashtags (3 a 6), título do Shorts (até 60 caracteres), palavras-chave, sugestão de tipo de som em alta (só se `afiliado: false`).
 
