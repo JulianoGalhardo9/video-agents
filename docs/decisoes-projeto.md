@@ -5,8 +5,8 @@
 | Nicho | Finanças pessoais | Checagem de fatos rigorosa no Revisor; sem promessa de ganho; aviso "não é recomendação de investimento" quando couber |
 | Contas | 1 nicho na Fase 1, contas novas | TikTok em conta **pessoal** (Creator Rewards) |
 | Renda | Views + afiliados | Na TikTok, separar vídeos de "views" (som em alta permitido) e de "afiliado" (só trilha livre + "publi"). Ver `regras-plataformas-2026-12.md` |
-| Visual | Motion graphics (gráficos, números, ícones, texto cinético) | Templates Remotion; variar estrutura das cenas para evitar "slideshow" |
-| Voz | Kokoro `pm_santa` (masculina) | Escolhida por teste de ouvido na etapa 3 |
+| Visual | Pixel art retrô com mascote Cofrinho (mudou após o MVP) | 14 visuais Remotion; visual novo a cada 1–2 frases |
+| Voz | Chatterbox, voz padrão PT | Trocada após o MVP (Kokoro soou robótica); ~20 min de narração por vídeo |
 | Tempo do usuário | 30–60 min/dia | Pasta do vídeo sai pronta para colar; inclui responder comentários |
 
 ## Ambiente

@@ -1,5 +1,6 @@
 """Caminhos e utilitários compartilhados pelos scripts do pipeline."""
 import csv
+import difflib
 import json
 import re
 import unicodedata
@@ -11,8 +12,10 @@ MODELO_WHISPER = RAIZ / "tts" / "modelos" / "ggml-small.bin"
 MUSICAS = RAIZ / "assets" / "musica"
 EXPERIMENTOS = RAIZ / "experimentos" / "experimentos.csv"
 FPS = 30
-VOZ = "pm_santa"
+MOTOR_TTS = "chatterbox"  # "chatterbox" (voz padrão, PT) ou "kokoro"
+VOZ = "pm_santa"  # usada só com Kokoro
 DURACAO_ALVO = (61, 90)  # segundos (TikTok Creator Rewards exige > 1 min)
+PALAVRAS_MAX = 190  # Chatterbox fala ~137 palavras/min → ~83 s
 
 
 def pasta_conta(conta: str) -> Path:
@@ -57,7 +60,11 @@ def musicas_disponiveis() -> list[dict]:
 
 # Pronúncia: o TTS lê siglas e "R$" errado (ex.: "CDI" vira "401"). Aplicado à fala antes do Kokoro.
 PRONUNCIA = [
-    (r"R\$\s?([\d.]+(?:,\d+)?)", r"\1 reais"),
+    (r"R\$\s?(\d{1,3}(?:\.\d{3})*(?:,\d+)?|\d+(?:,\d+)?)", lambda m: f"{por_extenso(m[1])} reais"),
+    (r"(\d{1,3}(?:\.\d{3})*(?:,\d+)?|\d+(?:,\d+)?)\s?%", lambda m: f"{por_extenso(m[1])} por cento"),
+    (r"\b\d{1,3}(?:\.\d{3})+(?:,\d+)?\b|\b\d+,\d+\b", lambda m: por_extenso(m[0])),
+    (r"\bTR\b", "tê érre"),
+    (r"\bIR\b", "imposto de renda"),
     (r"\bCDI\b", "cê dê i"),
     (r"\bCDB\b", "cê dê bê"),
     (r"\bLCI\b", "éle cê i"),
@@ -72,6 +79,18 @@ PRONUNCIA = [
 # Legenda: o Whisper transcreve algumas siglas faladas de forma errada.
 LEGENDA_DUPLAS = {("cd", "aí"): "CDI", ("cd", "i"): "CDI", ("cd", "iagudo"): "CDI"}
 LEGENDA_PALAVRAS = {"celic": "Selic", "ípica": "IPCA", "ipca": "IPCA"}
+
+
+def por_extenso(numero: str) -> str:
+    """'4,63' → 'quatro vírgula sessenta e três'; '10.000' → 'dez mil'."""
+    from num2words import num2words
+
+    inteiro, _, decimal = numero.replace(".", "").partition(",")
+    texto = num2words(int(inteiro), lang="pt_BR").replace(",", "")
+    if decimal:
+        texto += " vírgula " + ("zero " if decimal.startswith("0") and len(decimal) > 1 else "") + \
+            num2words(int(decimal), lang="pt_BR").replace(",", "")
+    return texto
 
 
 def preparar_fala(texto: str) -> str:
@@ -95,3 +114,36 @@ def corrigir_legendas(palavras: list[dict]) -> list[dict]:
         saida.append(p)
         i += 1
     return saida
+
+
+def _norm(t: str) -> str:
+    return re.sub(r"[^\wà-úç]", "", unicodedata.normalize("NFC", t.lower()))
+
+
+def alinhar_legendas(falas: list[str], ouvidas: list[dict]) -> list[dict]:
+    """Legenda com o texto do roteiro e o tempo das palavras ouvidas pelo Whisper.
+
+    Palavras que casam herdam o tempo; as demais são distribuídas entre os vizinhos casados.
+    """
+    roteiro = [p for f in falas for p in f.split()]
+    a, b = [_norm(p) for p in roteiro], [_norm(p["texto"]) for p in ouvidas]
+    tempos: list[tuple[int, int] | None] = [None] * len(roteiro)
+    for bloco in difflib.SequenceMatcher(None, a, b, autojunk=False).get_matching_blocks():
+        for k in range(bloco.size):
+            o = ouvidas[bloco.b + k]
+            tempos[bloco.a + k] = (o["inicio_ms"], o["fim_ms"])
+    fim_total = ouvidas[-1]["fim_ms"] if ouvidas else 0
+    i = 0
+    while i < len(roteiro):
+        if tempos[i] is None:
+            j = i
+            while j < len(roteiro) and tempos[j] is None:
+                j += 1
+            ini = tempos[i - 1][1] if i > 0 else 0
+            fim = tempos[j][0] if j < len(roteiro) else fim_total
+            passo = max(1, (fim - ini) // (j - i))
+            for k in range(i, j):
+                tempos[k] = (ini + (k - i) * passo, ini + (k - i + 1) * passo)
+            i = j
+        i += 1
+    return [{"texto": p, "inicio_ms": t[0], "fim_ms": t[1]} for p, t in zip(roteiro, tempos)]

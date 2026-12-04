@@ -4,6 +4,7 @@ Uso: python pipeline/produzir.py <pasta do vídeo>
 Gera na pasta: narracao.wav, mix.wav, legendas.json, props.json, final.mp4, producao.json, qa.json
 """
 import json
+import os
 import random
 import shutil
 import subprocess
@@ -13,7 +14,7 @@ import time
 import numpy as np
 import soundfile as sf
 
-from comum import (DURACAO_ALVO, FPS, MODELO_WHISPER, RAIZ, REMOTION, VOZ, corrigir_legendas, historico, ler_json,
+from comum import (DURACAO_ALVO, FPS, MODELO_WHISPER, MOTOR_TTS, PALAVRAS_MAX, RAIZ, alinhar_legendas, REMOTION, VOZ, corrigir_legendas, historico, ler_json,
                    musicas_disponiveis, preparar_fala, salvar_json, visuais_validos)
 
 TAXA = 24000
@@ -28,14 +29,46 @@ def rodar(cmd: list[str], **kw) -> str:
     return r.stdout + r.stderr
 
 
-def narrar(batidas: list[dict], pasta) -> list[tuple[float, float]]:
+def aparar(audio: np.ndarray, limiar: float = 0.01, margem: int = 1200) -> np.ndarray:
+    """Remove silêncio no começo e no fim da fala (o Chatterbox costuma deixar sobra)."""
+    sons = np.flatnonzero(np.abs(audio) > limiar)
+    return audio if not len(sons) else audio[max(0, sons[0] - margem):sons[-1] + margem]
+
+
+def falas_kokoro(falas: list[str], pasta) -> list[np.ndarray]:
     from kokoro import KPipeline
 
     tts = KPipeline(lang_code="p", repo_id="hexgrad/Kokoro-82M")
+    return [np.concatenate([a for _, _, a in tts(f, voice=VOZ, speed=1.0)]) for f in falas]
+
+
+def falas_chatterbox(falas: list[str], pasta) -> list[np.ndarray]:
+    tmp = pasta / "_falas"
+    tmp.mkdir(exist_ok=True)
+    (tmp / "falas.json").write_text(json.dumps(falas, ensure_ascii=False), encoding="utf-8")
+    proc = subprocess.Popen([str(RAIZ / "tts/.venv-chatterbox/bin/python"), str(RAIZ / "tts/narrar_chatterbox.py"),
+                             str(tmp / "falas.json"), str(tmp)], stdout=subprocess.PIPE, stderr=open(tmp / "erro.log", "w"), text=True,
+                            env={**os.environ, "PYTORCH_ENABLE_MPS_FALLBACK": "1"})
+    for linha in proc.stdout:
+        print(f"narração {linha.strip()}", file=sys.stderr, flush=True)
+    if proc.wait() != 0:
+        raise SystemExit(f"Chatterbox falhou:\n{(tmp / 'erro.log').read_text()[-2000:]}")
+    audios = []
+    for i in range(len(falas)):
+        a, taxa = sf.read(tmp / f"{i:03d}.wav", dtype="float32")
+        assert taxa == TAXA, f"taxa inesperada {taxa}"
+        audios.append(a)
+    shutil.rmtree(tmp)
+    return audios
+
+
+def narrar(batidas: list[dict], pasta) -> list[tuple[float, float]]:
+    falas = [preparar_fala(b["fala"]) for b in batidas]
+    gerar = falas_chatterbox if MOTOR_TTS == "chatterbox" else falas_kokoro
     partes, tempos, cursor = [], [], 0.0
     silencio = np.zeros(int(PAUSA_ENTRE_BATIDAS * TAXA), dtype=np.float32)
-    for batida in batidas:
-        audio = np.concatenate([a for _, _, a in tts(preparar_fala(batida["fala"]), voice=VOZ, speed=1.0)])
+    for audio in gerar(falas, pasta):
+        audio = aparar(audio)
         dur = len(audio) / TAXA + PAUSA_ENTRE_BATIDAS
         tempos.append((cursor, dur))
         partes += [audio, silencio]
@@ -60,7 +93,12 @@ def mixar(pasta, musica: dict | None) -> None:
                "-filter_complex", filtro, "-map", "[out]"]
     else:
         cmd = ["ffmpeg", "-y", *voz, "-af", "aresample=48000,loudnorm=I=-14:TP=-1.5:LRA=11"]
-    rodar(cmd + ["-ar", "48000", str(pasta / "mix.wav")])
+    rodar(cmd + ["-ar", "48000", str(pasta / "mix_bruto.wav")])
+    # loudnorm de uma passada erra até ~2 dB; corrige com ganho linear medido.
+    ganho = -14.0 - medir_audio(pasta / "mix_bruto.wav")["lufs"]
+    rodar(["ffmpeg", "-y", "-i", str(pasta / "mix_bruto.wav"), "-af", f"volume={ganho:.2f}dB,alimiter=limit=0.84",
+           "-ar", "48000", str(pasta / "mix.wav")])
+    (pasta / "mix_bruto.wav").unlink()
 
 
 def transcrever(pasta) -> list[dict]:
@@ -118,11 +156,15 @@ def main() -> None:
     if invalidos:
         raise SystemExit(f"Visuais fora do catálogo: {invalidos}")
 
+    palavras_roteiro = sum(len(b["fala"].split()) for b in batidas)
+    if palavras_roteiro > PALAVRAS_MAX:
+        raise SystemExit(f"Roteiro com {palavras_roteiro} palavras (máx. {PALAVRAS_MAX}, ~83 s). Encurte antes de narrar.")
+
     t0 = time.perf_counter()
     tempos = narrar(batidas, pasta)
     musica = escolher_musica(conta)
     mixar(pasta, musica)
-    palavras = transcrever(pasta)
+    palavras = alinhar_legendas([b["fala"] for b in batidas], transcrever(pasta))
     salvar_json(pasta / "legendas.json", palavras)
 
     total = sum(d for _, d in tempos) + CAUDA_FINAL

@@ -12,7 +12,7 @@ Batidas seguidas com **o mesmo** `titulo`/`etiqueta` ou **o mesmo** `visual` (id
 |---|---|---|
 | `numero` | Um número que conta até o valor | `valor` (número), `prefixo`, `sufixo`, `rotulo`, `cor` (`verde`/`vermelho`/`ouro`/`ciano`/`rosa`) |
 | `card` | Painel com 1–4 linhas rótulo/valor | `etiqueta`, `linhas` [{`rotulo`, `valor`, `cor`}] |
-| `barras` | 2–4 barras em blocos | `itens` [{`rotulo`, `valor` (número), `cor`}], `unidade` |
+| `barras` | 2–4 barras em blocos | `itens` [{`rotulo`, `valor` (número), `cor`}], `prefixo` ("R$ "), `unidade` (sufixo, "%") |
 | `comparacao` | A vs B | `a` {`titulo`, `valor`}, `b` {`titulo`, `valor`}, `vencedor` (`a`/`b`/`nenhum`) |
 | `app_banco` | Tela de app de banco com extrato | `titulo`, `saldo`, `itens` [{`descricao`, `valor` ("+R$ 617" / "-R$ 50")}] (até 4) |
 | `chat` | Conversa digitada | `mensagens` [{`de` (`voce`/`outro`), `nome`, `texto`}] (até 4) |

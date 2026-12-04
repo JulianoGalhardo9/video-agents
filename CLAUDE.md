@@ -40,4 +40,4 @@ Repo: https://github.com/JulianoGalhardo9/video-agents (público). Tudo que sobe
 - Catálogo de cenas: `remotion/catalogo-templates.md` (o Roteirista só usa templates listados).
 - Histórico para evitar repetição: `contas/<conta>/historico.jsonl`.
 - Licenças de música: `assets/musica/licencas.csv`.
-- TTS: `tts/.venv` (Python 3.12, Kokoro, voz `pm_santa`). FFmpeg e espeak-ng via Homebrew.
+- TTS: Chatterbox (voz padrão PT) em `tts/.venv-chatterbox`, chamado por `pipeline/produzir.py`; Kokoro em `tts/.venv` (também roda os scripts do pipeline). Motor em `MOTOR_TTS` de `pipeline/comum.py`. FFmpeg, espeak-ng e whisper-cpp via Homebrew.

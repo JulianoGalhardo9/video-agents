@@ -8,7 +8,7 @@ Nome/@ da conta: **a definir pelo usuário**.
 - Tratar o espectador por "você". Frases curtas.
 
 ## Voz
-- Kokoro `pm_santa`, velocidade 1.0 (ajustar só após teste de retenção).
+- Chatterbox Multilingual, voz padrão, idioma `pt` (escolhida em 03/12/2026). Kokoro `pm_santa` fica como alternativa rápida.
 
 ## Visual (pixel art retrô)
 - Inspirado no estilo das referências (pixel art, cards, telas de app), sem copiar personagens ou arte de terceiros.

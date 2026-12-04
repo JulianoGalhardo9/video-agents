@@ -84,7 +84,7 @@ const Barras: React.FC<Props> = ({ v, duracao }) => {
                   <div key={b} style={{ width: 30, height: 56, background: b < cheios ? cor : tema.painel }} />
                 ))}
               </div>
-              <Grande tamanho={54} cor={tema.texto}>{fmt(Number(it.valor) * p, casas(Number(it.valor)))}{v.unidade ?? ""}</Grande>
+              <Grande tamanho={54} cor={tema.texto}>{v.prefixo ?? ""}{fmt(Number(it.valor) * p, casas(Number(it.valor)))}{v.unidade ?? ""}</Grande>
             </div>
           </div>
         );
